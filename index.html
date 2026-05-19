@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>restaurant-menugen 技能架构说明</title>
+    <style>
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+        html { font-size: 15px; scroll-behavior: smooth; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Helvetica, "Segoe UI", Arial, sans-serif; font-weight: 400; line-height: 1.7; color: #3D3535; background: #FAF6F1; }
+        .report { max-width: 800px; margin: 0 auto; padding: 80px 64px; }
+        .report-header { margin-bottom: 56px; padding-bottom: 32px; border-bottom: 1px solid #E8DDD4; }
+        .report-title { font-size: 32px; font-weight: 700; line-height: 1.2; color: #2B2424; margin-bottom: 8px; }
+        .report-subtitle { font-size: 18px; font-weight: 400; color: #7A6B63; line-height: 1.4; margin-bottom: 16px; }
+        .report-meta { font-size: 13px; color: #9A8B82; line-height: 1.5; }
+        .report-meta span + span::before { content: " · "; }
+        .toc { margin-bottom: 56px; padding: 24px 0; }
+        .toc-title { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: #9A8B82; margin-bottom: 16px; }
+        .toc-list { list-style: none; }
+        .toc-list li { margin-bottom: 8px; }
+        .toc-list a { font-size: 14px; color: #D4694E; text-decoration: none; border-bottom: 1px solid transparent; transition: border-color 0.2s; cursor: pointer; }
+        .toc-list a:hover { border-bottom-color: #D4694E; }
+        section { margin-bottom: 56px; scroll-margin-top: 24px; }
+        h2 { font-size: 24px; font-weight: 600; line-height: 1.3; color: #2B2424; margin-bottom: 24px; padding-top: 8px; scroll-margin-top: 24px; }
+        h3 { font-size: 18px; font-weight: 600; line-height: 1.4; color: #3D3535; margin-top: 32px; margin-bottom: 16px; }
+        h4 { font-size: 15px; font-weight: 600; line-height: 1.5; color: #4A3F3F; margin-top: 24px; margin-bottom: 12px; }
+        p { margin-bottom: 16px; }
+        p + p { margin-top: 8px; }
+        ul, ol { margin-bottom: 16px; padding-left: 24px; }
+        li { margin-bottom: 6px; line-height: 1.6; }
+        li::marker { color: #C4A99A; }
+        table { width: 100%; border-collapse: collapse; margin: 24px 0; font-size: 14px; }
+        thead { border-bottom: 2px solid #D4694E; }
+        th { font-weight: 600; text-align: left; padding: 10px 12px; color: #2B2424; }
+        td { padding: 10px 12px; border-bottom: 1px solid #E8DDD4; color: #4A3F3F; }
+        tbody tr:last-child td { border-bottom: none; }
+        blockquote { border-left: 3px solid #D4694E; padding-left: 20px; margin: 24px 0; color: #7A6B63; font-style: normal; }
+        code { font-family: "SF Mono", "Fira Code", Menlo, Consolas, monospace; font-size: 13px; background: #F0EBE4; padding: 2px 6px; border-radius: 2px; }
+        pre { background: #F0EBE4; padding: 20px 24px; margin: 24px 0; overflow-x: auto; line-height: 1.5; }
+        pre code { background: none; padding: 0; font-size: 13px; }
+        hr { border: none; border-top: 1px solid #E8DDD4; margin: 40px 0; }
+        a { color: #D4694E; text-decoration: none; border-bottom: 1px solid rgba(212, 105, 78, 0.3); transition: border-color 0.2s; }
+        a:hover { border-bottom-color: #D4694E; }
+        .report-footer { margin-top: 56px; padding-top: 24px; border-top: 1px solid #E8DDD4; font-size: 12px; color: #B5A59C; }
+        .skill-card { background: #fff; border: 1px solid #E8DDD4; padding: 24px; margin: 16px 0; position: relative; }
+        .skill-card-header { display: flex; align-items: baseline; gap: 12px; margin-bottom: 12px; }
+        .skill-card-step { font-size: 11px; font-weight: 700; color: #fff; background: #D4694E; padding: 3px 10px; letter-spacing: 0.05em; flex-shrink: 0; }
+        .skill-card-name { font-size: 16px; font-weight: 600; color: #2B2424; font-family: "SF Mono", "Fira Code", Menlo, Consolas, monospace; }
+        .skill-card-desc { font-size: 14px; color: #7A6B63; margin-bottom: 12px; }
+        .skill-card-io { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
+        .skill-card-io-block { font-size: 13px; }
+        .skill-card-io-label { font-weight: 600; color: #9A8B82; font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 6px; }
+        .skill-card-io-content { color: #4A3F3F; }
+        .flow-arrow { text-align: center; font-size: 24px; color: #C4A99A; margin: 8px 0; line-height: 1; }
+        .dual-mode-badge { display: inline-block; font-size: 11px; font-weight: 600; color: #7B9CB8; border: 1px solid #7B9CB8; padding: 2px 8px; margin-left: 8px; letter-spacing: 0.03em; }
+        .orchestrator-card { background: #2B2424; color: #FAF6F1; border: none; padding: 32px; }
+        .orchestrator-card .skill-card-step { background: #FAF6F1; color: #2B2424; }
+        .orchestrator-card .skill-card-name { color: #FAF6F1; }
+        .orchestrator-card .skill-card-desc { color: #C4A99A; }
+        .orchestrator-card .skill-card-io-label { color: #9A8B82; }
+        .orchestrator-card .skill-card-io-content { color: #E8DDD4; }
+        .data-obj { background: #F0EBE4; padding: 4px 8px; font-family: "SF Mono", Menlo, monospace; font-size: 12px; color: #D4694E; display: inline-block; margin: 2px 0; }
+        .pipeline-diagram { background: #fff; border: 1px solid #E8DDD4; padding: 32px 24px; margin: 24px 0; overflow-x: auto; }
+        .pipeline-row { display: flex; align-items: center; justify-content: center; gap: 4px; flex-wrap: wrap; }
+        .pipeline-node { background: #FAF6F1; border: 1px solid #E8DDD4; padding: 10px 14px; text-align: center; min-width: 90px; }
+        .pipeline-node-name { font-size: 11px; font-weight: 600; color: #2B2424; }
+        .pipeline-node-data { font-size: 10px; color: #9A8B82; margin-top: 4px; font-family: "SF Mono", Menlo, monospace; }
+        .pipeline-connector { color: #D4694E; font-size: 18px; flex-shrink: 0; }
+        .highlight-box { background: #FFF8F5; border-left: 3px solid #D4694E; padding: 16px 20px; margin: 24px 0; }
+        .highlight-box p { margin-bottom: 0; font-size: 14px; }
+        @media (max-width: 768px) {
+            .report { padding: 40px 24px; }
+            .report-title { font-size: 26px; }
+            h2 { font-size: 20px; }
+            .skill-card-io { grid-template-columns: 1fr; }
+            .pipeline-row { flex-direction: column; }
+            .pipeline-connector { transform: rotate(90deg); }
+            table { font-size: 13px; }
+            th, td { padding: 8px; }
+        }
+        @media print {
+            body { font-size: 12px; background: #fff; }
+            .report { max-width: none; padding: 0; margin: 0; }
+            .skill-card, .pipeline-diagram { break-inside: avoid; }
+            a { border-bottom: none; color: #3D3535; }
+        }
+    </style>
+</head>
+<body>
+    <article class="report">
+        <header class="report-header">
+            <h1 class="report-title">restaurant-menugen 技能架构说明</h1>
+            <p class="report-subtitle">外卖平台菜品系列图生成系统 — 模块化子技能协作机制</p>
+            <div class="report-meta">
+                <span>Skill Architecture Documentation</span>
+                <span>2025-05</span>
+            </div>
+        </header>
+
+        <nav class="toc">
+            <p class="toc-title">目录</p>
+            <ol class="toc-list">
+                <li><a href="#overview">系统概览</a></li>
+                <li><a href="#architecture">架构设计</a></li>
+                <li><a href="#data-flow">数据流</a></li>
+                <li><a href="#skill-details">子技能详解</a></li>
+                <li><a href="#dual-mode">双模式机制</a></li>
+                <li><a href="#skip-logic">跳过逻辑</a></li>
+                <li><a href="#scenarios">典型场景</a></li>
+            </ol>
+        </nav>
+
+        <!-- Section 1: Overview -->
+        <section id="overview">
+            <h2>系统概览</h2>
+            <p><code>restaurant-menugen</code> 是一个模块化的外卖平台菜品系列图生成系统。它将原本单一的生成流程拆分为 <strong>6 个独立子技能</strong>，由 <strong>1 个编排器</strong>串联调度，形成完整的图片生成流水线。</p>
+
+            <h3>核心目标</h3>
+            <ul>
+                <li><strong>场景固定</strong> — 外卖平台用途，1:1 方图 1024×1024，PNG 格式</li>
+                <li><strong>系列一致性</strong> — 锁定光线、背景、色调、角度，保证多张图片视觉统一</li>
+                <li><strong>食物保真</strong> — 有源图时完整保留食物的角度、颜色、形状、份量、摆盘</li>
+                <li><strong>灵活模式</strong> — 支持有图（"只保留餐品"或"沿用原图风格"）和无图两种入口</li>
+            </ul>
+
+            <h3>系统组成</h3>
+            <table>
+                <thead>
+                    <tr>
+                        <th>序号</th>
+                        <th>技能名称</th>
+                        <th>职责</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td style="color:#D4694E; font-weight:600;">编排器</td>
+                        <td><code>restaurant-menugen</code></td>
+                        <td>总调度，串联 6 个子技能，持有完整上下文</td>
+                    </tr>
+                    <tr>
+                        <td>Step 1</td>
+                        <td><code>restaurant-menugen-collect</code></td>
+                        <td>收集基础需求</td>
+                    </tr>
+                    <tr>
+                        <td>Step 2</td>
+                        <td><code>restaurant-menugen-analyze</code></td>
+                        <td>餐品图深度分析</td>
+                    </tr>
+                    <tr>
+                        <td>Step 3</td>
+                        <td><code>restaurant-menugen-style</code></td>
+                        <td>摄影风格选择</td>
+                    </tr>
+                    <tr>
+                        <td>Step 4</td>
+                        <td><code>restaurant-menugen-props</code></td>
+                        <td>辅助元素选择</td>
+                    </tr>
+                    <tr>
+                        <td>Step 5</td>
+                        <td><code>restaurant-menugen-text</code></td>
+                        <td>文字叠加配置</td>
+                    </tr>
+                    <tr>
+                        <td>Step 6</td>
+                        <td><code>restaurant-menugen-generate</code></td>
+                        <td>构建提示词 + 生成 + 交付</td>
+                    </tr>
+                </tbody>
+            </table>
+        </section>
+
+        <!-- Section 2: Architecture -->
+        <section id="architecture">
+            <h2>架构设计</h2>
+            <p>系统采用<strong>流水线架构</strong>（Pipeline Architecture），每个子技能完成一个独立的职责单元，通过结构化数据对象向下游传递结果。编排器作为中央协调者，持有完整上下文并按顺序调度。</p>
+
+            <h3>设计原则</h3>
+            <ul>
+                <li><strong>单一职责</strong> — 每个子技能只做一件事，做好一件事</li>
+                <li><strong>松耦合</strong> — 子技能之间通过标准数据对象通信，不直接依赖</li>
+                <li><strong>可独立调用</strong> — 每个子技能都支持双模式：被编排器调用或用户直接调用</li>
+                <li><strong>可跳过</strong> — 编排器支持根据条件跳过某些步骤（如沿用原图风格时跳过风格推荐）</li>
+            </ul>
+        </section>
+
+        <!-- Section 3: Data Flow -->
+        <section id="data-flow">
+            <h2>数据流</h2>
+            <p>子技能之间通过 5 个结构化数据对象传递信息。编排器持有完整上下文，逐步向每个子技能注入所需数据。</p>
+
+            <div class="pipeline-diagram">
+                <div class="pipeline-row">
+                    <div class="pipeline-node">
+                        <div class="pipeline-node-name">collect</div>
+                        <div class="pipeline-node-data">collect_result</div>
+                    </div>
+                    <span class="pipeline-connector">&#8594;</span>
+                    <div class="pipeline-node">
+                        <div class="pipeline-node-name">analyze</div>
+                        <div class="pipeline-node-data">analyze_result</div>
+                    </div>
+                    <span class="pipeline-connector">&#8594;</span>
+                    <div class="pipeline-node">
+                        <div class="pipeline-node-name">style</div>
+                        <div class="pipeline-node-data">style_result</div>
+                    </div>
+                    <span class="pipeline-connector">&#8594;</span>
+                    <div class="pipeline-node">
+                        <div class="pipeline-node-name">props</div>
+                        <div class="pipeline-node-data">props_result</div>
+                    </div>
+                    <span class="pipeline-connector">&#8594;</span>
+                    <div class="pipeline-node">
+                        <div class="pipeline-node-name">text</div>
+                        <div class="pipeline-node-data">text_result</div>
+                    </div>
+                    <span class="pipeline-connector">&#8594;</span>
+                    <div class="pipeline-node" style="background:#2B2424;">
+                        <div class="pipeline-node-name" style="color:#FAF6F1;">generate</div>
+                        <div class="pipeline-node-data" style="color:#C4A99A;">PNG output</div>
+                    </div>
+                </div>
+            </div>
+
+            <h3>数据对象一览</h3>
+            <table>
+                <thead>
+                    <tr>
+                        <th>数据对象</th>
+                        <th>产出者</th>
+                        <th>消费者</th>
+                        <th>核心字段</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><code>collect_result</code></td>
+                        <td>collect</td>
+                        <td>analyze, style, generate</td>
+                        <td>dish_names, store_name, has_image, quantity, source_images</td>
+                    </tr>
+                    <tr>
+                        <td><code>analyze_result</code></td>
+                        <td>analyze</td>
+                        <td>style, generate</td>
+                        <td>food_analyses（7 维分析）或 food_characteristics（推断）</td>
+                    </tr>
+                    <tr>
+                        <td><code>style_result</code></td>
+                        <td>style</td>
+                        <td>props, generate</td>
+                        <td>series_style（冻结参数）, container_strategy, style_source</td>
+                    </tr>
+                    <tr>
+                        <td><code>props_result</code></td>
+                        <td>props</td>
+                        <td>generate</td>
+                        <td>props_list, props_positions（钟面位置）</td>
+                    </tr>
+                    <tr>
+                        <td><code>text_result</code></td>
+                        <td>text</td>
+                        <td>generate</td>
+                        <td>text_overlay（类型/位置/字体/大小）或 null</td>
+                    </tr>
+                </tbody>
+            </table>
+        </section>
+
+        <!-- Section 4: Skill Details -->
+        <section id="skill-details">
+            <h2>子技能详解</h2>
+
+            <!-- Orchestrator -->
+            <div class="skill-card orchestrator-card">
+                <div class="skill-card-header">
+                    <span class="skill-card-step">编排器</span>
+                    <span class="skill-card-name">restaurant-menugen</span>
+                </div>
+                <p class="skill-card-desc">总调度技能，串联调用 6 个子技能完成完整的图片生成流程。持有全部上下文，管理数据传递、跳过逻辑和子技能模式。</p>
+                <div class="skill-card-io">
+                    <div class="skill-card-io-block">
+                        <div class="skill-card-io-label">核心能力</div>
+                        <div class="skill-card-io-content">按顺序串联 6 步、持有完整上下文、支持跳过逻辑、可被上层编排器调用</div>
+                    </div>
+                    <div class="skill-card-io-block">
+                        <div class="skill-card-io-label">上层调用者</div>
+                        <div class="skill-card-io-content">restaurant-branding 等编排器可传入 style_profile 和预填参数</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flow-arrow">&#8595;</div>
+
+            <!-- Step 1 -->
+            <div class="skill-card">
+                <div class="skill-card-header">
+                    <span class="skill-card-step">STEP 1</span>
+                    <span class="skill-card-name">menugen-collect</span>
+                    <span class="dual-mode-badge">双模式</span>
+                </div>
+                <p class="skill-card-desc">收集生成菜品系列图所需的基础信息。通过选项卡对话引导用户输入菜品名称、店铺名称，选择是否有现成图片，以及生成数量。</p>
+                <div class="skill-card-io">
+                    <div class="skill-card-io-block">
+                        <div class="skill-card-io-label">收集内容</div>
+                        <div class="skill-card-io-content">
+                            <ul style="padding-left:16px; margin:0;">
+                                <li>餐品名称（开放输入）</li>
+                                <li>店铺名称（开放输入）</li>
+                                <li>是否有现成餐品图（选项卡）</li>
+                                <li>生成数量：3/4/5/6+（选项卡）</li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="skill-card-io-block">
+                        <div class="skill-card-io-label">输出</div>
+                        <div class="skill-card-io-content">
+                            <span class="data-obj">collect_result</span>
+                            <br>dish_names, store_name, has_image, quantity, source_images
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flow-arrow">&#8595;</div>
+
+            <!-- Step 2 -->
+            <div class="skill-card">
+                <div class="skill-card-header">
+                    <span class="skill-card-step">STEP 2</span>
+                    <span class="skill-card-name">menugen-analyze</span>
+                    <span class="dual-mode-badge">双模式</span>
+                </div>
+                <p class="skill-card-desc">对餐品图进行深度食物分析，建立"食物锁定层"。这是最关键的步骤（60% 精力），确保生成图中食物外观与原始一致。无图时按菜名推断食物特征。</p>
+                <div class="skill-card-io">
+                    <div class="skill-card-io-block">
+                        <div class="skill-card-io-label">7 维分析（有图）</div>
+                        <div class="skill-card-io-content">
+                            <ul style="padding-left:16px; margin:0;">
+                                <li><strong>A</strong> 角度（90°/75°/45°/0°）</li>
+                                <li><strong>B</strong> 颜色锚定（绝对色+hex）</li>
+                                <li><strong>C</strong> 形状（物理形态+尺寸）</li>
+                                <li><strong>D</strong> 份量（最常违反，过度指定）</li>
+                                <li><strong>E</strong> 摆盘（布局+钟面位置）</li>
+                                <li><strong>F</strong> 食材清单（封闭白名单+排除）</li>
+                                <li><strong>G</strong> 原始场景（仅参考）</li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="skill-card-io-block">
+                        <div class="skill-card-io-label">输出</div>
+                        <div class="skill-card-io-content">
+                            <span class="data-obj">analyze_result</span>
+                            <br>有图：food_analyses（含 7 维详细数据）<br>无图：food_characteristics（推断特征）
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flow-arrow">&#8595;</div>
+
+            <!-- Step 3 -->
+            <div class="skill-card">
+                <div class="skill-card-header">
+                    <span class="skill-card-step">STEP 3</span>
+                    <span class="skill-card-name">menugen-style</span>
+                    <span class="dual-mode-badge">双模式</span>
+                </div>
+                <p class="skill-card-desc">确定完整的摄影风格方案 <code>series_style</code>，一旦确立即冻结，整批图片共享。包含场景预设选择、容器统一策略、容器形状约束。</p>
+                <div class="skill-card-io">
+                    <div class="skill-card-io-block">
+                        <div class="skill-card-io-label">核心决策</div>
+                        <div class="skill-card-io-content">
+                            <ul style="padding-left:16px; margin:0;">
+                                <li>有图时：沿用原图风格 or 只保留餐品</li>
+                                <li>容器策略：完全统一 or 类型可变</li>
+                                <li>4 个风格预设（干净商业/暗调编辑/温暖质朴/明亮生活）</li>
+                                <li>容器形状（圆形/方形/异形，边缘必须光滑）</li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="skill-card-io-block">
+                        <div class="skill-card-io-label">输出</div>
+                        <div class="skill-card-io-content">
+                            <span class="data-obj">style_result</span>
+                            <br>series_style（色彩/灯光/相机/台面/容器/摆盘/后期全参数冻结）, container_strategy, style_source
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flow-arrow">&#8595;</div>
+
+            <!-- Step 4 -->
+            <div class="skill-card">
+                <div class="skill-card-header">
+                    <span class="skill-card-step">STEP 4</span>
+                    <span class="skill-card-name">menugen-props</span>
+                    <span class="dual-mode-badge">双模式</span>
+                </div>
+                <p class="skill-card-desc">选择辅助元素（主菜以外的小道具），按菜系智能推荐候选项，用户可多选或全部跳过。选中的道具指定钟面位置。</p>
+                <div class="skill-card-io">
+                    <div class="skill-card-io-block">
+                        <div class="skill-card-io-label">智能推荐池（按菜系）</div>
+                        <div class="skill-card-io-content" style="font-size:13px;">
+                            火锅→蘸碟/辣椒　中式→筷子/酱碟<br>
+                            日料→酱油碟/筷架　甜品→薄荷叶/叉子<br>
+                            烧烤→生菜叶/蒜瓣　西餐→刀叉/餐巾
+                        </div>
+                    </div>
+                    <div class="skill-card-io-block">
+                        <div class="skill-card-io-label">输出</div>
+                        <div class="skill-card-io-content">
+                            <span class="data-obj">props_result</span>
+                            <br>props_list, props_positions（钟面位置格式）<br>
+                            <em style="color:#9A8B82;">可为空 — 用户可一个都不选</em>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flow-arrow">&#8595;</div>
+
+            <!-- Step 5 -->
+            <div class="skill-card">
+                <div class="skill-card-header">
+                    <span class="skill-card-step">STEP 5</span>
+                    <span class="skill-card-name">menugen-text</span>
+                    <span class="dual-mode-badge">双模式</span>
+                </div>
+                <p class="skill-card-desc">配置在菜品图上叠加的文字信息。注意：这是"文字叠加配置"（在菜品摄影图上加文字），与 <code>restaurant-texttag</code>（独立生成文字标签图）不同。</p>
+                <div class="skill-card-io">
+                    <div class="skill-card-io-block">
+                        <div class="skill-card-io-label">配置项</div>
+                        <div class="skill-card-io-content">
+                            <ul style="padding-left:16px; margin:0;">
+                                <li>文字类型：菜名/价格/优惠/描述（多选，可空）</li>
+                                <li>位置：居中底部/左上/左下/正中央</li>
+                                <li>字体：无衬线白/手写奶油/加粗黑</li>
+                                <li>大小：中/小/大</li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="skill-card-io-block">
+                        <div class="skill-card-io-label">输出</div>
+                        <div class="skill-card-io-content">
+                            <span class="data-obj">text_result</span>
+                            <br>text_overlay（类型/位置/字体/大小）<br>
+                            <em style="color:#9A8B82;">可为 null — 用户可全部跳过</em>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flow-arrow">&#8595;</div>
+
+            <!-- Step 6 -->
+            <div class="skill-card" style="border-color:#D4694E; border-width:2px;">
+                <div class="skill-card-header">
+                    <span class="skill-card-step">STEP 6</span>
+                    <span class="skill-card-name">menugen-generate</span>
+                    <span class="dual-mode-badge">双模式</span>
+                </div>
+                <p class="skill-card-desc">最重的子技能。消费前 5 步的全部输出，汇总确认后逐张构建提示词并调用 ImageGen 生成系列图。包含完整提示词模板、一致性规则、深色容器补偿、防份量缩减机制。</p>
+                <div class="skill-card-io">
+                    <div class="skill-card-io-block">
+                        <div class="skill-card-io-label">核心机制</div>
+                        <div class="skill-card-io-content">
+                            <ul style="padding-left:16px; margin:0;">
+                                <li>汇总确认 → 用户二次确认</li>
+                                <li>逐张构建提示词（场景冻结+食物锁定）</li>
+                                <li>一致性规则（8 条场景 + 6 条食物保真）</li>
+                                <li>深色容器补偿（防食物变暗）</li>
+                                <li>防份量缩减（3 次锚定计数）</li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="skill-card-io-block">
+                        <div class="skill-card-io-label">输出</div>
+                        <div class="skill-card-io-content">
+                            N 张 1024×1024 PNG<br>
+                            命名：<code>{store}_{dish}_takeaway.png</code><br>
+                            一致性报告 + 食物保真确认
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 5: Dual Mode -->
+        <section id="dual-mode">
+            <h2>双模式机制</h2>
+            <p>每个子技能都支持两种运行模式，这是模块化设计的核心：</p>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th></th>
+                        <th>模式 A：子技能模式</th>
+                        <th>模式 B：独立模式</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>触发方式</strong></td>
+                        <td>被编排器或其他技能调用</td>
+                        <td>用户直接调用</td>
+                    </tr>
+                    <tr>
+                        <td><strong>参数来源</strong></td>
+                        <td>接收结构化数据对象</td>
+                        <td>通过选项卡对话交互收集</td>
+                    </tr>
+                    <tr>
+                        <td><strong>交互</strong></td>
+                        <td>有预填参数时跳过交互</td>
+                        <td>完整引导式交互</td>
+                    </tr>
+                    <tr>
+                        <td><strong>输出</strong></td>
+                        <td>返回标准数据对象给调用者</td>
+                        <td>展示结果 + 提示下一步可用技能</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div class="highlight-box">
+                <p><strong>设计意义</strong> — 双模式让每个子技能既能参与流水线协作，又能被单独使用。例如 <code>menugen-analyze</code> 可以独立用于分析任意菜品图，<code>menugen-style</code> 可以独立用于确定拍摄风格方案。</p>
+            </div>
+        </section>
+
+        <!-- Section 6: Skip Logic -->
+        <section id="skip-logic">
+            <h2>跳过逻辑</h2>
+            <p>编排器根据上下文智能跳过不必要的步骤，简化用户交互流程：</p>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>条件</th>
+                        <th>跳过的步骤</th>
+                        <th>原因</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>用户选"沿用原图风格"</td>
+                        <td>Step 3 风格推荐 + 容器策略</td>
+                        <td>直接从原图提取风格参数</td>
+                    </tr>
+                    <tr>
+                        <td>上层编排器传入 <code>style_profile</code></td>
+                        <td>Step 1 收集 + Step 3 风格交互</td>
+                        <td>参数已由上层提供</td>
+                    </tr>
+                    <tr>
+                        <td>传入 <code>props_preset</code></td>
+                        <td>Step 4 辅助元素交互</td>
+                        <td>辅助元素已预填</td>
+                    </tr>
+                    <tr>
+                        <td>传入 <code>text_preset</code></td>
+                        <td>Step 5 文字配置交互</td>
+                        <td>文字配置已预填</td>
+                    </tr>
+                    <tr>
+                        <td>用户文字类型全不选</td>
+                        <td>Step 5 第二轮排版偏好</td>
+                        <td>没有文字就无需排版</td>
+                    </tr>
+                </tbody>
+            </table>
+        </section>
+
+        <!-- Section 7: Scenarios -->
+        <section id="scenarios">
+            <h2>典型场景</h2>
+
+            <h3>场景 1 — 有图，只保留餐品</h3>
+            <p>用户上传 3 张菜品照片，希望提取食物并放入全新统一场景。</p>
+            <blockquote>collect（3 张，有图）→ analyze（深度分析）→ style（选"只保留餐品"→ 容器"圆形"→ 预设"干净商业"）→ props（选"葱花+蘸碟"）→ text（选"菜品名称"底部居中）→ generate → 3 张 1024×1024</blockquote>
+
+            <h3>场景 2 — 有图，沿用原图风格</h3>
+            <p>用户已有商业摄影成片，希望保持一致风格生成更多。</p>
+            <blockquote>collect → analyze → style（选"沿用原图风格"，<strong>跳过风格推荐</strong>）→ props（不选）→ text（不选）→ generate → 直接生成</blockquote>
+
+            <h3>场景 3 — 无图，纯文字描述</h3>
+            <p>用户只提供菜品名称，由系统推断食物外观并生成。</p>
+            <blockquote>collect（"樱花厨房"4 道日式，无图）→ analyze（按菜名推断）→ style（预设"干净商业"）→ props（选"酱油碟+筷架"）→ text（跳过）→ generate → 4 张 1024×1024</blockquote>
+
+            <h3>场景 4 — 被上层编排器调用</h3>
+            <p><code>restaurant-branding</code> 传入品牌风格参数，自动生成菜品图。</p>
+            <blockquote>restaurant-branding 传入 style_profile → <strong>跳过 collect/style 交互</strong> → 直接按品牌风格映射生成 1024×1024</blockquote>
+        </section>
+
+        <footer class="report-footer">
+            Generated for restaurant-menugen skill architecture documentation
+        </footer>
+    </article>
+</body>
+</html>
